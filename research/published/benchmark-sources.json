@@ -1,0 +1,14 @@
+{
+  "vendor": {
+    "url": "https://intrusion-detection.distrinet-research.be/CNS2022/Datasets/CICIDS2017_improved.zip",
+    "sha256": "97fdb91d339e2d8cf5627f981b831e5e7e400b981c58181c451a38fd03c48883",
+    "path": "research/sources/cicids2017_cns2022_improved.zip"
+  },
+  "author": {
+    "url": "https://codeload.github.com/josemifv/distributed-nids-mlops/zip/f6d548bb9b7d1f490ad3e1dee5db3aa34c42b4dc",
+    "sha256": "ac2ae63fb5ce783dcb68a5532bbd231592243fd1dc984e2dde20cf90cb83666a",
+    "commit": "f6d548bb9b7d1f490ad3e1dee5db3aa34c42b4dc",
+    "repository": "josemifv/distributed-nids-mlops",
+    "path": "research/sources/distributed-nids-mlops-20261202/upstream.zip"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "updated_at": "2026-12-02",
+  "sota_status": "verified_public_best_on_cic2017_published_conn5tuple_five_class_protocol",
+  "decision_summary": "修正 CIC-IDS2017 公开连接分组五分类的十组平均 Macro-F1 为 0.90376，公开对照为 0.90002。",
+  "verified_public_best": {
+    "benchmark": "修正 CIC-IDS2017 公开连接分组五分类",
+    "macro_f1": 0.9037644731988441,
+    "reference": 0.9000197011478338,
+    "paired_ci95": [
+      -0.0075758878362293365,
+      0.014249389242003781
+    ],
+    "partitions": 10
+  },
+  "sources": [
+    {
+      "title": "修正 CIC-IDS2017 连接分组五分类",
+      "url": "https://www.mdpi.com/2079-9292/15/18/4074",
+      "protocol": "DistriNet 修订版 · 方向五元组 · 划分种子 42–51",
+      "reported_metrics": "公开 Macro-F1 0.90002 · 项目 0.90376",
+      "limitations": "配对置信区间跨零。",
+      "status": "同协议已核验"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+.venv
+frontend/node_modules
+frontend/dist
+data
+artifacts
+runtime
+output
+.git
+tools
+tmp
+research/sources
+research/*.sqlite*

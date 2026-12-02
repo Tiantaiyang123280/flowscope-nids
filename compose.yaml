@@ -1,0 +1,11 @@
+services:
+  flowscope:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - ./data:/app/data
+      - ./artifacts:/app/artifacts
+      - ./runtime:/app/runtime
+      - ./research:/app/research
+      - ./output:/app/output
+    restart: unless-stopped
