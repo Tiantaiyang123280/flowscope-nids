@@ -1,0 +1,39 @@
+{
+  "filename": "unsw-pcap-lightgbm.joblib",
+  "sha256": "0aca704acb3547d8972d4a8eb47549cba7374beb9ad32360a3dcda56edf53eb0",
+  "source": "UNSW-NB15 official training partition",
+  "split_sha256": "04c48d917e8ca3692853d78be68b6c5847b0494cce54f272e2001dd11097e567",
+  "seed": 42,
+  "classes": [
+    "Normal",
+    "Analysis",
+    "Backdoor",
+    "DoS",
+    "Exploits",
+    "Fuzzers",
+    "Generic",
+    "Reconnaissance",
+    "Shellcode",
+    "Worms"
+  ],
+  "features": [
+    "dur",
+    "proto",
+    "spkts",
+    "dpkts",
+    "rate",
+    "sttl",
+    "dttl",
+    "sinpkt",
+    "dinpkt"
+  ],
+  "parameters": {
+    "n_estimators": 64,
+    "num_leaves": 23,
+    "max_depth": 6,
+    "n_jobs": 4
+  },
+  "training_rows": 140272,
+  "validation_rows": 35069,
+  "development_macro_f1": 0.36764969672353354
+}

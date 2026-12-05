@@ -4,6 +4,7 @@ import pandas as pd
 from threadpoolctl import threadpool_limits
 from .data import CLASSES,CATEGORICAL,load_development
 from .paths import DATA
+from .course_scenario_model import CourseScenarioBundle
 from .io import json_safe
 from .modeling import ModelBundle,MinorityExpertBundle,VotingBundle,AdjustedBundle,TemperatureBundle,StackingBundle,features
 
@@ -72,15 +73,18 @@ def explain_frame(record,bundle,frame,source_id=None):
     result={'source_id':source_id,'predicted_class':CLASSES[pred],'true_class':truth,'probabilities':dict(zip(CLASSES,probability.tolist())),
             'features':frame[bundle.raw_features].iloc[0].to_dict(),'attributions':[],'explanation_status':'unsupported'}
     module=type(getattr(bundle,'estimator',None)).__module__
-    if isinstance(bundle,ModelBundle) and module.startswith(('lightgbm','xgboost','catboost','sklearn.ensemble')):
+    if isinstance(bundle,ModelBundle) and module.startswith(('lightgbm','xgboost','catboost','sklearn.ensemble','sklearn.tree')):
         import shap
         x=bundle.transform(frame);explainer=shap.TreeExplainer(bundle.estimator)
         values=explainer.shap_values(x,check_additivity=False)
-        if isinstance(values,list):values=np.asarray(values[pred])[0]
+        class_index = pred
+        if isinstance(bundle, CourseScenarioBundle):
+            class_index = int(np.flatnonzero(bundle.estimator.classes_ == pred)[0])
+        if isinstance(values,list):values=np.asarray(values[class_index])[0]
         else:
-            values=np.asarray(values);values=values[0,:,pred] if values.ndim==3 else values[0]
-        expected=np.asarray(explainer.expected_value).reshape(-1);baseline=float(expected[pred] if len(expected)>1 else expected[0])
-        output='probability' if module.startswith('sklearn.ensemble') else 'raw_score'
+            values=np.asarray(values);values=values[0,:,class_index] if values.ndim==3 else values[0]
+        expected=np.asarray(explainer.expected_value).reshape(-1);baseline=float(expected[class_index] if len(expected)>1 else expected[0])
+        output='probability' if module.startswith(('sklearn.ensemble','sklearn.tree')) else 'raw_score'
         if output=='probability':model_value=float(probability[pred])
         elif module.startswith('lightgbm'):model_value=float(np.asarray(bundle.estimator.predict(x,raw_score=True)).reshape(-1)[pred])
         elif module.startswith('xgboost'):model_value=float(np.asarray(bundle.estimator.predict(x,output_margin=True)).reshape(-1)[pred])

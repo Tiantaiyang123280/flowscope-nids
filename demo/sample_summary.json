@@ -1,0 +1,68 @@
+{
+  "total_packets": 117,
+  "total_flows": 39,
+  "feature_columns": 42,
+  "protocol_distribution": {
+    "tcp": 33,
+    "udp": 5,
+    "icmp": 1
+  },
+  "service_distribution": {
+    "http": 19,
+    "ssl": 5,
+    "dns": 6,
+    "-": 5,
+    "ftp": 1,
+    "ssh": 1,
+    "smtp": 1,
+    "pop3": 1
+  },
+  "state_distribution": {
+    "FIN": 9,
+    "CON": 6,
+    "RST": 10,
+    "REQ": 14
+  },
+  "tcp_completed_handshakes": 9,
+  "top_src_ips": [
+    {
+      "ip": "10.0.9.99",
+      "flows": 12
+    },
+    {
+      "ip": "10.0.8.100",
+      "flows": 4
+    },
+    {
+      "ip": "10.0.8.101",
+      "flows": 4
+    },
+    {
+      "ip": "10.0.8.102",
+      "flows": 4
+    },
+    {
+      "ip": "10.0.1.10",
+      "flows": 3
+    }
+  ],
+  "top_dst_ips": [
+    {
+      "ip": "10.0.2.80",
+      "flows": 29
+    },
+    {
+      "ip": "10.0.2.53",
+      "flows": 5
+    },
+    {
+      "ip": "10.0.2.44",
+      "flows": 4
+    },
+    {
+      "ip": "10.0.2.1",
+      "flows": 1
+    }
+  ],
+  "data_origin": "synthetic_local_lab_simulation"
+}

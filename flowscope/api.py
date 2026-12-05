@@ -17,6 +17,7 @@ from pydantic import BaseModel,Field
 from .paths import ROOT,DATA,ARTIFACTS,RUNTIME,RESEARCH,ensure_dirs,resolve_record_path
 from .io import read_json,write_json,sha256
 from .data import CLASSES
+from .flow_schema import UNSW_UPLOAD_SCHEMA
 from . import storage,service
 
 pool=ThreadPoolExecutor(max_workers=2,thread_name_prefix="flowscope")
@@ -60,7 +61,9 @@ def list_datasets():return storage.datasets()
 @app.get("/api/datasets/sample")
 def download_sample():
     p=DATA/"processed"/"unsw-nb15"/"demo_flows.csv"
-    if not p.exists():raise HTTPException(404,"示例数据尚未生成")
+    if not p.is_file():
+        p=ROOT/"demo"/"sample_flows.csv"
+    if not p.is_file():raise HTTPException(404,"示例数据尚未生成")
     return FileResponse(p,filename="flowscope_demo_flows.csv",media_type="text/csv")
 
 
@@ -81,7 +84,7 @@ async def upload_dataset(file:UploadFile=File(...)):
                 if size>1024**3:raise ValueError("文件超过 1 GB，请分批上传")
                 f.write(chunk)
         if not size:raise ValueError("文件为空")
-        schema=read_json(DATA/"processed"/"unsw-nb15"/"manifest.json")
+        schema=read_json(DATA/"processed"/"unsw-nb15"/"manifest.json", UNSW_UPLOAD_SCHEMA)
         writer=None;rows=0;columns=[];class_counts={};missing=0
         batches=pd.read_csv(raw,encoding="utf-8-sig",chunksize=20000) if suffix==".csv" else (b.to_pandas() for b in pq.ParquetFile(raw).iter_batches(batch_size=20000))
         try:

@@ -13,6 +13,8 @@ COPY requirements.lock.txt ./
 RUN pip install --no-cache-dir -r requirements.lock.txt
 COPY flowscope/ ./flowscope/
 COPY research/ ./research/
+COPY demo/ ./demo/
+COPY scripts/pcap_to_flow_csv.py ./scripts/pcap_to_flow_csv.py
 COPY --from=frontend /app/frontend/dist ./frontend/dist
 ENV FLOWSCOPE_ROOT=/app
 EXPOSE 8000

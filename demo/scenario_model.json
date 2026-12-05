@@ -1,0 +1,34 @@
+{
+  "filename": "synthetic-pcap-tree.joblib",
+  "sha256": "c774129cd472d10c82dc391a4b8a13a0fd061d2699fce7d16de85b7de817f576",
+  "seed": 2026,
+  "classes": [
+    "Normal",
+    "Analysis",
+    "Backdoor",
+    "DoS",
+    "Exploits",
+    "Fuzzers",
+    "Generic",
+    "Reconnaissance",
+    "Shellcode",
+    "Worms"
+  ],
+  "modelled_classes": [
+    "Normal",
+    "DoS",
+    "Reconnaissance"
+  ],
+  "features": [
+    "proto",
+    "dur",
+    "spkts",
+    "dpkts",
+    "ct_src_ltm"
+  ],
+  "train_rows": 2250,
+  "validation_rows": 750,
+  "validation_accuracy": 0.996,
+  "validation_macro_f1": 0.9959998559948158,
+  "scope": "Generated statistics with disjoint seeds, no benchmark or demo capture used for training."
+}
