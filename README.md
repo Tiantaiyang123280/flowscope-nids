@@ -2,13 +2,13 @@
 
 FlowScope 从一条 TCP 连接出发，展示原始报文如何转化为模型输入。用浏览器连续请求两次相同的内容，分别新建连接与复用连接，检测系统会得到几条记录？
 
-[下载离线交互演示](https://raw.githubusercontent.com/Tiantaiyang123280/flowscope-nids/main/docs/flowscope3/replay.html) · [实验报告](docs/flowscope3/report.pdf) · [演示课件](docs/flowscope3/slides.pptx) · [运行与复现实验](docs/lecture-3.md)
+**[在线交互演示](https://tiantaiyang123280.github.io/flowscope-nids/)** · [下载离线交互演示](https://raw.githubusercontent.com/Tiantaiyang123280/flowscope-nids/main/docs/flowscope3/replay.html) · [实验报告](docs/flowscope3/report.pdf) · [演示课件](docs/flowscope3/slides.pptx) · [运行与复现实验](docs/lecture-3.md)
 
 ![连接 2 的 GET 请求和 HTTP 响应](docs/flowscope3/tcp.png)
 
 ## FlowScope 3.0 双机实验
 
-下载仓库并打开 `docs/flowscope3/replay.html`，即可离线查看五轮双机实抓数据。切换到「TCP 通信」的「数据传输」，选择第 24 和 25 帧，观察为什么一个 372 字节的 GET 请求会得到确认号 373。
+打开[在线交互演示](https://tiantaiyang123280.github.io/flowscope-nids/)即可回放五轮双机实抓数据，无需安装软件。离线使用时，下载仓库并打开 `docs/flowscope3/replay.html`。切换到「TCP 通信」的「数据传输」，选择第 24 和 25 帧，观察为什么一个 372 字节的 GET 请求会得到确认号 373。
 
 两台电脑接入同一无线热点。服务端共捕获 201 个 TCP 帧，除去一次就绪检查，20 次请求共用 15 条连接。短连接组每次建连，复用组每轮将两次请求放到同一条连接中。[五轮耗时](docs/flowscope3/rounds.csv)和[逐连接分类结果](docs/flowscope3/connections.csv)可逐项核对。
 
