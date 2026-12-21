@@ -1,0 +1,41 @@
+{
+  "dataset": "UNSW-NB15",
+  "publisher": "https://research.unsw.edu.au/projects/unsw-nb15-dataset",
+  "task": "TCP 流量二分类",
+  "labels": {
+    "0": "正常",
+    "1": "攻击"
+  },
+  "features": [
+    "dur",
+    "spkts",
+    "dpkts"
+  ],
+  "partitions": {
+    "training": {
+      "source_csv": "https://huggingface.co/datasets/Mouwiya/UNSW-NB15/resolve/8ad6b19373f143086a66f52b0d6035a6959d83a9/UNSW_NB15_training-set.csv",
+      "source_sha256": "bec7dd5ec88dc2a0ccc7a07879d338395ed7421750f675fd0339e07dfe0648fa",
+      "file": "official_train.parquet",
+      "sha256": "27e4bc42e5c79411e9489250c469db687d13e5adb71bcb6c2b786735751e076b",
+      "rows": 175341,
+      "tcp_rows": 79946
+    },
+    "testing": {
+      "source_csv": "https://huggingface.co/datasets/Mireu-Lab/UNSW-NB15/resolve/3eb02c4a0a29866b7abcb5ef77c45cf4fcc8f6b0/train.csv",
+      "source_sha256": "734fe6642edf758f7c94d7d9149426b49d202fe8e7bf0bef47392489c3c0a559",
+      "file": "official_test.parquet",
+      "sha256": "5d2b9f0d142365656104c8528992d3c6d249a076baaccfe4c176dedc15b89843",
+      "rows": 82332,
+      "tcp_rows": 43095
+    }
+  },
+  "development_split": {
+    "file": "development_split.npz",
+    "sha256": "04c48d917e8ca3692853d78be68b6c5847b0494cce54f272e2001dd11097e567",
+    "keys": [
+      "train",
+      "validation"
+    ],
+    "basis": "official_train.parquet 的零起始位置索引。先按 attack_cat 分层，随机种子 42，20% 用于验证。分区后筛选 proto == tcp。"
+  }
+}

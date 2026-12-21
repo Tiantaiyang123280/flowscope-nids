@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "flowscope-nids"
-version = "0.1.0"
+version = "3.0.0"
 description = "Reproducible multiclass intrusion detection research and analysis"
 requires-python = ">=3.11"
 dynamic = ["dependencies"]
@@ -13,7 +13,7 @@ dynamic = ["dependencies"]
 dependencies = { file = ["requirements.txt"] }
 
 [tool.setuptools.packages.find]
-include = ["flowscope*"]
+include = ["flowscope*", "scripts"]
 
 [tool.setuptools.package-data]
 flowscope = ["vendor/TABM_LICENSE"]

@@ -1,6 +1,8 @@
 # 从抓包到检测
 
-随包抓包由 `scripts/generate_demo_pcap.py` 在本机写入文件，包含 117 个模拟报文。修订后的提取器输出 39 条流和 42 个上传字段。CSV 中的标签来自仿真场景。
+本页介绍 2.0 的仿真教学包。3.0 的真实双机实验、讲解与核验请见[讲解手册](../docs/lecture-3.md)。
+
+2.0 随包抓包由 `scripts/generate_demo_pcap.py` 在本机写入文件，包含 117 个模拟报文。修订后的提取器输出 39 条流和 42 个上传字段。CSV 中的标签来自仿真场景。
 
 ## Windows 课程模式
 
@@ -15,7 +17,7 @@ python -m pytest -q tests/test_pcap_to_flow_csv.py
 
 ## 特征与模型
 
-- 解析器读取传统 libpcap 中的 Ethernet 或 Raw IPv4 报文，按双向五元组和空闲超时划分流。握手计数要求匹配 SYN、SYN-ACK 和最终 ACK。端口识别、应用层计数与上下文计数采用近似规则，适合小型 IPv4 教学抓包。
+- 解析器读取传统 libpcap 或增强包 PCAPNG 中的 Ethernet、Raw IPv4 和 Npcap 回环报文，按双向五元组和空闲超时划分流。握手计数要求匹配 SYN、SYN-ACK 和最终 ACK。端口识别、应用层计数与上下文计数采用近似规则，适合小型 IPv4 教学抓包。
 - 包速率按包间隔数除以历时计算。零时长流的速率为 0。方向负载由平均包长和该方向包间速率估算。
 - 仿真决策树使用独立生成的流特征训练，覆盖 Normal、Reconnaissance、DoS 三类。用于讲解受控场景。训练参数与样本规模见 [仿真模型回执](scenario_model.json)。
 - 跨数据对照 LightGBM 只用 UNSW-NB15 官方训练分区中的开发训练记录拟合，从 42 个输入字段中使用 9 个可直接提取的字段。训练与校验信息见 [模型回执](course_model.json)。

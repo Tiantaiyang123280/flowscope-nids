@@ -29,7 +29,9 @@ async def lifespan(app):
     yield
 
 
-app=FastAPI(title="FlowScope 网络入侵检测研究平台",version="0.1.0",lifespan=lifespan)
+from .lecture import router as lecture_router
+app=FastAPI(title="FlowScope 网络入侵检测研究平台",version="3.0.0",lifespan=lifespan)
+app.include_router(lecture_router)
 
 
 @app.exception_handler(ValueError)
@@ -37,7 +39,7 @@ async def value_error(request,exc):return JSONResponse(status_code=422,content={
 
 
 @app.get("/api/health")
-def health():return {"status":"ok","version":"0.1.0"}
+def health():return {"status":"ok","version":"3.0.0"}
 
 
 @app.get("/api/overview")

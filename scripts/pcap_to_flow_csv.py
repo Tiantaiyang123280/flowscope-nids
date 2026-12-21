@@ -24,6 +24,7 @@ from typing import Iterable
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from flowscope.flow_schema import UNSW_FEATURES
+from flowscope.capture_records import read_frames
 
 PROTO_MAP: dict[int, str] = {
     1: "icmp",
@@ -72,6 +73,11 @@ class PacketRecord:
     tcp_flags: int = 0
     tcp_win: int = 0
     payload: bytes = b""
+    frame_number: int = 0
+    handshake_step: int = 0
+    link: int = 1
+    time_ns: int = 0
+    ticks_per_second: int = 1000000
 
 
 @dataclass
@@ -114,7 +120,11 @@ class FlowAccumulator:
     ftp_cmds: int = 0
     ftp_login: int = 0
 
+    packets: list[PacketRecord] = field(default_factory=list, repr=False)
+
     def add_packet(self, pkt: PacketRecord, is_forward: bool) -> None:
+        self.packets.append(pkt)
+        pkt.handshake_step = 0
         self.last_ts = max(self.last_ts, pkt.timestamp)
         if is_forward:
             self.spkts += 1
@@ -152,18 +162,21 @@ class FlowAccumulator:
                 if self.syn_ts is None:
                     self.syn_ts = pkt.timestamp
                     self.initial_syn_seq = pkt.tcp_seq
+                    pkt.handshake_step = 1
             elif (not is_forward and flags & (TCP_SYN | TCP_ACK) == (TCP_SYN | TCP_ACK)
                   and not flags & TCP_RST and self.initial_syn_seq is not None
                   and pkt.tcp_ack == (self.initial_syn_seq + 1) & 0xFFFFFFFF
                   and self.synack_ts is None and self.syn_ts <= pkt.timestamp):
                 self.synack_ts = pkt.timestamp
                 self.synack_seq = pkt.tcp_seq
+                pkt.handshake_step = 2
             elif (is_forward and flags & TCP_ACK and not flags & (TCP_SYN | TCP_RST)
                   and self.synack_seq is not None and self.ackdat_ts is None
                   and self.synack_ts <= pkt.timestamp
                   and pkt.tcp_ack == (self.synack_seq + 1) & 0xFFFFFFFF
                   and pkt.tcp_seq == (self.initial_syn_seq + 1) & 0xFFFFFFFF):
                 self.ackdat_ts = pkt.timestamp
+                pkt.handshake_step = 3
 
             if flags & TCP_FIN:
                 if is_forward:
@@ -244,40 +257,16 @@ def _state_ttl_bucket(state: str, sttl: int, dttl: int) -> int:
 
 
 def parse_pcap_packets(pcap_path: Path) -> list[PacketRecord]:
-    """Read classic libpcap (.pcap) Ethernet/IPv4 packets."""
-    raw = pcap_path.read_bytes()
-    if len(raw) < 24:
-        raise ValueError(f"PCAP 文件过短或格式无效: {pcap_path}")
+    return decode_packets(pcap_path.read_bytes())
 
-    magic = raw[:4]
-    if magic == b"\xd4\xc3\xb2\xa1":
-        endian, ts_scale = "<", 1e-6
-    elif magic == b"\xa1\xb2\xc3\xd4":
-        endian, ts_scale = ">", 1e-6
-    elif magic == b"\x4d\x3c\xb2\xa1":
-        endian, ts_scale = "<", 1e-9
-    elif magic == b"\xa1\xb2\x3c\x4d":
-        endian, ts_scale = ">", 1e-9
-    else:
-        raise ValueError("仅支持标准 libpcap (.pcap) 格式（请用 Wireshark 另存为 tcpdump/pcap 格式）")
 
-    _, _, _, _, _, _, network = struct.unpack(endian + "IHHiIII", raw[:24])
-    if network not in (1, 101):  # 1 = Ethernet, 101 = Raw IP
-        raise ValueError(f"暂不支持的链路层类型 linktype={network}（支持 Ethernet=1 或 RawIP=101）")
-
+def decode_packets(raw: bytes, frame_limit: int | None = None) -> list[PacketRecord]:
     packets: list[PacketRecord] = []
-    offset = 24
-    total_len = len(raw)
-
-    while offset + 16 <= total_len:
-        ts_sec, ts_sub, incl_len, orig_len = struct.unpack(endian + "IIII", raw[offset : offset + 16])
-        offset += 16
-        frame = raw[offset : offset + incl_len]
-        offset += incl_len
-        if len(frame) < incl_len:
-            break
-
-        if network == 1:
+    for record in read_frames(raw):
+        if frame_limit and record.number > frame_limit:
+            raise ValueError(f"单次讲解最多支持 {frame_limit} 帧，请在 Wireshark 中导出目标会话。")
+        frame = record.data
+        if record.link == 1:
             if len(frame) < 14:
                 continue
             eth_type = struct.unpack("!H", frame[12:14])[0]
@@ -287,8 +276,14 @@ def parse_pcap_packets(pcap_path: Path) -> list[PacketRecord]:
                 ip_offset = 18
             if eth_type != 0x0800:
                 continue
-        else:
+        elif record.link in (0, 108):  # Npcap loopback or network-order loopback
+            if frame[:4] not in (bytes([2, 0, 0, 0]), bytes([0, 0, 0, 2])):
+                continue
+            ip_offset = 4
+        elif record.link in (101, 228):
             ip_offset = 0
+        else:
+            continue
 
         if len(frame) < ip_offset + 20:
             continue
@@ -299,6 +294,11 @@ def parse_pcap_packets(pcap_path: Path) -> list[PacketRecord]:
         if version != 4 or ihl < 20 or len(frame) < ip_offset + ihl:
             continue
 
+        ip_size = int.from_bytes(frame[ip_offset + 2:ip_offset + 4], "big")
+        fragment = int.from_bytes(frame[ip_offset + 6:ip_offset + 8], "big")
+        if fragment & 0x3FFF or ip_size < ihl or ip_offset + ip_size > len(frame):
+            continue
+        frame = frame[:ip_offset + ip_size]
         ttl = frame[ip_offset + 8]
         proto_num = frame[ip_offset + 9]
         src_ip = socket.inet_ntoa(frame[ip_offset + 12 : ip_offset + 16])
@@ -314,14 +314,20 @@ def parse_pcap_packets(pcap_path: Path) -> list[PacketRecord]:
         tcp_win = 0
         payload = b""
 
-        if proto_num == 6 and len(frame) >= l4_offset + 20:
+        if proto_num == 6:
+            if len(frame) < l4_offset + 20:
+                continue
             src_port, dst_port, tcp_seq, tcp_ack, off_flags, tcp_win = struct.unpack(
                 "!HHIIHH", frame[l4_offset : l4_offset + 16]
             )
             data_offset = ((off_flags >> 12) & 0x0F) * 4
             tcp_flags = off_flags & 0x3F
-            payload = frame[l4_offset + max(20, data_offset) :]
-        elif proto_num == 17 and len(frame) >= l4_offset + 8:
+            if data_offset < 20 or l4_offset + data_offset > len(frame):
+                continue
+            payload = frame[l4_offset + data_offset:]
+        elif proto_num == 17:
+            if len(frame) < l4_offset + 8:
+                continue
             src_port, dst_port = struct.unpack("!HH", frame[l4_offset : l4_offset + 4])
             payload = frame[l4_offset + 8 :]
         else:
@@ -329,8 +335,10 @@ def parse_pcap_packets(pcap_path: Path) -> list[PacketRecord]:
 
         packets.append(
             PacketRecord(
-                timestamp=ts_sec + ts_sub * ts_scale,
-                length=orig_len,
+                timestamp=record.time,
+                length=record.original_size,
+                frame_number=record.number, link=record.link,
+                time_ns=record.ns, ticks_per_second=record.ticks_per_second,
                 src_ip=src_ip,
                 dst_ip=dst_ip,
                 proto_num=proto_num,
@@ -345,6 +353,8 @@ def parse_pcap_packets(pcap_path: Path) -> list[PacketRecord]:
                 payload=payload,
             )
         )
+    if not packets:
+        raise ValueError("未找到完整 IPv4 报文。支持以太网、Raw IP 和 Npcap 回环抓包。")
     return packets
 
 
@@ -365,7 +375,7 @@ def aggregate_flows(packets: Iterable[PacketRecord], idle_timeout: float = 120.0
             starts_tcp = (pkt.proto == "tcp" and pkt.tcp_flags & TCP_SYN
                           and not pkt.tcp_flags & (TCP_ACK | TCP_RST))
             closed_tcp = flow.saw_rst or (flow.forward_fin and flow.reverse_fin)
-            if pkt.timestamp - flow.last_ts > idle_timeout or (starts_tcp and closed_tcp):
+            if pkt.timestamp - flow.last_ts > idle_timeout or (starts_tcp and (closed_tcp or flow.initial_syn_seq != pkt.tcp_seq)):
                 completed.append(flow)
                 flow = None
         if flow is None:
@@ -510,9 +520,9 @@ def convert_pcap_to_csv(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="将标准 libpcap (.pcap) 抓包转换为可直接上传到 FlowScope (/api/datasets) 的 42 维 UNSW-NB15 风格流特征 CSV。"
+        description="将PCAP / PCAPNG 抓包转换为可直接上传到 FlowScope (/api/datasets) 的 42 维 UNSW-NB15 风格流特征 CSV。"
     )
-    parser.add_argument("pcap", type=Path, help="输入 .pcap 文件路径")
+    parser.add_argument("pcap", type=Path, help="输入 .pcap 或 .pcapng 文件路径")
     parser.add_argument("-o", "--output", type=Path, required=True, help="输出 CSV 文件路径")
     parser.add_argument("--summary-json", type=Path, default=None, help="可选：输出流量统计摘要 JSON 路径")
     parser.add_argument("--idle-timeout", type=float, default=120.0, help="流空闲超时时间（秒），默认 120")
