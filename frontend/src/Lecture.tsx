@@ -10,7 +10,7 @@ const order=[4,0,1,5,6,2,7]
 const score=(key:string)=>(runs.scores as Record<string,{macro:number}>)[key].macro
 const delta=(a:string,b:string)=>(score(a)-score(b)).toFixed(4)
 const pct=(x:number)=>(100*x).toFixed(2)+'%'
-const [[tn,fp],[fn,tp]]=runs.test.matrix
+const [[,fp],[fn,tp]]=runs.test.matrix
 const notes:Record<number,string[]>={
  21:['SYN　Seq = 0','浏览器从临时端口 57700 发起连接。界面把客户端的初始序号当作零，SYN 占用一个序号。'],
  22:['SYN, ACK　Ack = 1','服务端确认客户端的 SYN，并发送自己的初始序号。两个方向分别计数。'],
@@ -259,13 +259,13 @@ export default function Lecture(){
     <div><h3>官方测试分区的 TCP 子集</h3><small>{runs.test.rows.toLocaleString('en-US')} 条　/　正常与攻击二分类</small>
     <table className="rank"><thead><tr><th>实际类别</th><th>判为正常</th><th>判为攻击</th></tr></thead>
     <tbody>{runs.test.matrix.map((r:number[],i:number)=><tr key={i}><th>{i?'攻击':'正常'}</th>{r.map((v,j)=><td className={j===i?'good':'miss'} key={j}>{v.toLocaleString('en-US')}</td>)}</tr>)}</tbody></table>
-    <div className="stats"><span>Macro-F1<b>{runs.test.macro.toFixed(4)}</b></span><span>攻击召回率<b>{pct(tp/(tp+fn))}</b></span><span>正常误报率<b>{pct(fp/(tn+fp))}</b></span></div></div>
+    <div className="stats"><span>Macro-F1<b>{runs.test.macro.toFixed(4)}</b></span><span>攻击召回率<b>{pct(tp/(tp+fn))}</b></span><span>攻击精确率<b>{pct(tp/(tp+fp))}</b></span></div></div>
     <div><h3>连接 {idx} 的检测结果</h3>
     {usable?<><div className="outcome">{alarm?'疑似攻击':'正常'}<small>随机森林　/　攻击类平均分 {f.prediction.attackScore.toFixed(3)}</small></div>
     <p>{ms(f.features.dur*1000)}，正向 {f.features.spkts} 包，反向 {f.features.dpkts} 包。</p></>:<p>当前记录缺少对应模型结果。请检查模型版本并重新导入。</p>}
     {matched?<button className="action" onClick={()=>inspect(idx,records[0].frame)}>实验记录 {records.map((r:any)=>r.event).join('、')}　实际为正常访问　↗</button>:<small>未匹配实验记录，实际类别待核查。</small>}
-    {known&&<p>双机实抓的 15 条正常连接中，{15-errors.length} 条判为正常，{errors.length} 条误报。选择连接编号可以逐条查看。</p>}
-    <div className="remark">测试集识别出大多数攻击，但正常流量误报较多。三项统计量无法说明访问意图，需结合日志复核。</div></div>
+    {known&&<p>双机实抓的 15 条正常连接中，{15-errors.length} 条判对，{errors.length} 条误报。<br/>双机实验误报率为 <strong>{Number((100*errors.length/15).toFixed(2))}%</strong>。选择连接编号可逐条核对。</p>}
+    <div className="remark">{known?"连接 1 和连接 2 都是 5 发 6 收，时长不同，模型给出了不同的判断。服务端日志确认两次都是正常访问。":"模型只使用时长和双向包数。请对照原始报文和服务日志核实告警。"}</div></div>
    </article>}
    {page===1&&<>
     <div className="tools stages"><button onClick={()=>go(3)}>五轮实测</button>{['第一次请求','第二次请求','对照结论'].map((x,i)=><button key={i} className={stage===i?'sel':''} onClick={()=>setStage(i)}>{x}</button>)}</div>
