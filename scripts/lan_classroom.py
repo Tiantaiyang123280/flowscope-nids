@@ -13,7 +13,7 @@ PAGE = """<!doctype html><html lang=zh-CN><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><title>FlowScope 双机实验</title>
 <link rel=icon href="data:,"><style>body{background:#0b1422;color:#edf4ff;font:18px/1.8 'Microsoft YaHei',sans-serif;max-width:720px;margin:10vh auto;padding:24px}
 small,strong{color:#62e3c0}button{padding:14px 24px;border:0;border-radius:9px;background:#62e3c0;font:inherit}button:disabled{opacity:.5}pre{white-space:pre-wrap}</style>
-<small>FlowScope 3.0　/　双机局域网</small><h1>两次请求需要几条连接？</h1>
+<small>FlowScope　/　双机局域网</small><h1>两次请求需要几条连接？</h1>
 <p>这台电脑是客户端。另一台电脑只提供固定的实验文本。开始后将用浏览器访问 5 轮，每轮比较短连接与尝试复用连接。服务端需先准备采集。</p>
 <button id="go">开始双机实验</button><p id="state">已连接。点击开始后请保留此页。</p><pre id="records"></pre>
 <script>

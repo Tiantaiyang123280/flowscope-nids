@@ -6,7 +6,7 @@ FlowScope 从一条 TCP 连接出发，展示原始报文如何转化为模型�
 
 ![连接 2 的 GET 请求和 HTTP 响应](docs/flowscope3/tcp.png)
 
-## FlowScope 3.0 双机实验
+## FlowScope 双机实验
 
 打开[在线交互演示](https://tiantaiyang123280.github.io/flowscope-nids/)即可回放五轮双机实抓数据，无需安装软件。离线使用时，下载仓库并打开 `docs/flowscope3/replay.html`。切换到「TCP 通信」的「数据传输」，选择第 24 和 25 帧，观察为什么一个 372 字节的 GET 请求会得到确认号 373。
 
@@ -16,10 +16,10 @@ FlowScope 从一条 TCP 连接出发，展示原始报文如何转化为模型�
 | --- | --- |
 | 提取特征 | 连接 2 持续 19.6608 毫秒，客户端 5 包，服务端 6 包 |
 | 选择模型 | 用相同的 15,907 条 TCP 验证记录比较逻辑回归、决策树和随机森林 |
-| 测试模型 | UNSW-NB15 官方测试分区中的 43,095 条 TCP 记录，正常和攻击二分类 Macro-F1 为 0.7188，攻击召回率 98.24%，攻击精确率 55.84% |
+| 测试模型 | UNSW-NB15 官方测试分区中的 43,095 条 TCP 记录，正常和攻击二分类 Macro-F1 为 0.7188 |
 | 核对双机实测 | 15 条正式连接均为正常访问，模型判对 12 条，误报 3 条，双机实验误报率 20% |
 
-双击根目录的 `FlowScope3.cmd`，或运行 `.\start.ps1 -Lecture -Port 8766`，即可在[本机平台](http://127.0.0.1:8766/#lecture)导入自己的 PCAP 或 PCAPNG 文件，重新计算特征并执行随机森林推理。首次启动需要 Python 3.12、Node.js 和 npm。
+双击根目录的 `FlowScope.cmd`，或运行 `.\start.ps1 -Lecture -Port 8766`，即可在[本机平台](http://127.0.0.1:8766/#lecture)导入自己的 PCAP 或 PCAPNG 文件，重新计算特征并执行随机森林推理。首次启动需要 Python 3.12、Node.js 和 npm。
 
 ## 其他研究实验
 

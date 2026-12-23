@@ -2,15 +2,21 @@ import {useEffect,useState,useRef} from 'react'
 import {Activity, ArrowLeft, ArrowRight, ChevronRight, Download, FolderOpen, Maximize, Monitor, Pause, Play, Server, Upload, X, ScanLine, Layers} from 'lucide-react'
 import './lecture.css'
 
-import runs from '../../demo/tcp-detector.json'
+// Only aggregate scores belong in the lesson. Full predictions remain in the research files.
+declare const __COURSE_RESULTS__: {
+  modelSha: string
+  validationRows: number
+  fitRows: number
+  scores: Record<string, {rows:number, macro:number}>
+  test: {rows:number, macro:number}
+}
+const runs = __COURSE_RESULTS__
 import proof from './courseCase.json'
 
 const chapters=['TCP 通信','HTTP 复用','模型选择','五轮实测','系统方案','特征提取','特征验证','实测结果']
 const order=[4,0,1,5,6,2,7]
 const score=(key:string)=>(runs.scores as Record<string,{macro:number}>)[key].macro
 const delta=(a:string,b:string)=>(score(a)-score(b)).toFixed(4)
-const pct=(x:number)=>(100*x).toFixed(2)+'%'
-const [[,fp],[fn,tp]]=runs.test.matrix
 const notes:Record<number,string[]>={
  21:['SYN　Seq = 0','浏览器从临时端口 57700 发起连接。界面把客户端的初始序号当作零，SYN 占用一个序号。'],
  22:['SYN, ACK　Ack = 1','服务端确认客户端的 SYN，并发送自己的初始序号。两个方向分别计数。'],
@@ -191,7 +197,7 @@ export default function Lecture(){
    <button className="primary" disabled={busy} onClick={()=>upload.current?.click()}><Upload size={16}/>{busy?'正在读取':'导入抓包'}</button></div></div>
    {error&&<div role="alert" className="alert">{error} <button onClick={()=>load('/sample')}>改用离线回放</button> <button onClick={()=>setError('')}>关闭</button></div>}
    {data&&<>
-   <div className="row title"><div><small>{page===4?'FlowScope 3.0　 /　设计与实现':page===6||page===2?'模型开发　 /　UNSW-NB15':page===1||page===3?'应用层　 /　双机对照':'连接 '+idx+'　 /　'+chapters[page]}</small>
+   <div className="row title"><div><small>{page===4?'FlowScope　 /　设计与实现':page===6||page===2?'模型开发　 /　UNSW-NB15':page===1||page===3?'应用层　 /　双机对照':'连接 '+idx+'　 /　'+chapters[page]}</small>
     <h1>{titles[page]}</h1></div>
    {page===1?<div className="tools">轮次{[...new Set<number>(groups.map((r:any)=>r.round))].sort().map(i=><button key={i} className={i===round?'sel':''} onClick={()=>pickRound(i)}>{i}</button>)}</div>:![2,3,6].includes(page)?<select aria-label="选择连接" value={idx} onChange={e=>choose(flowOf(data,+e.target.value))}>{options}</select>:null}</div>
    {page===4&&<article className="paper overview">
@@ -256,10 +262,16 @@ export default function Lecture(){
     <div className="remark">64 棵树分别输出类别分数，取平均后选择分数较高的类别。地址、端口和请求标识不参与分类。</div></div>
    </article>}
    {page===7&&<article className="paper study results">
-    <div><h3>官方测试分区的 TCP 子集</h3><small>{runs.test.rows.toLocaleString('en-US')} 条　/　正常与攻击二分类</small>
-    <table className="rank"><thead><tr><th>实际类别</th><th>判为正常</th><th>判为攻击</th></tr></thead>
-    <tbody>{runs.test.matrix.map((r:number[],i:number)=><tr key={i}><th>{i?'攻击':'正常'}</th>{r.map((v,j)=><td className={j===i?'good':'miss'} key={j}>{v.toLocaleString('en-US')}</td>)}</tr>)}</tbody></table>
-    <div className="stats"><span>Macro-F1<b>{runs.test.macro.toFixed(4)}</b></span><span>攻击召回率<b>{pct(tp/(tp+fn))}</b></span><span>攻击精确率<b>{pct(tp/(tp+fp))}</b></span></div></div>
+    <div><h3>UNSW-NB15 的 TCP 流量分类</h3><small>随机森林　/　正常与攻击二分类</small>
+    <table className="rank"><thead><tr><th>数据分区</th><th>记录数</th><th>用途</th></tr></thead>
+    <tbody>
+      <tr><th>验证集</th><td>{runs.validationRows.toLocaleString('en-US')}</td><td>选择特征和模型</td></tr>
+      <tr><th>测试集</th><td>{runs.test.rows.toLocaleString('en-US')}</td><td>评估最终模型</td></tr>
+    </tbody></table>
+    <div className="stats">
+      <span>验证集 Macro-F1<b>{score('RF_dur_spkts_dpkts').toFixed(4)}</b></span>
+      <span>测试集 Macro-F1<b>{runs.test.macro.toFixed(4)}</b></span>
+    </div></div>
     <div><h3>连接 {idx} 的检测结果</h3>
     {usable?<><div className="outcome">{alarm?'疑似攻击':'正常'}<small>随机森林　/　攻击类平均分 {f.prediction.attackScore.toFixed(3)}</small></div>
     <p>{ms(f.features.dur*1000)}，正向 {f.features.spkts} 包，反向 {f.features.dpkts} 包。</p></>:<p>当前记录缺少对应模型结果。请检查模型版本并重新导入。</p>}
